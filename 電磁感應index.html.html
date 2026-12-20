@@ -1,0 +1,2333 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高中物理：電磁感應與冷次定律互動教學網</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=STIX+Two+Text:ital,wght@0,600;0,700;1,600;1,700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        /* 確保容器在各種螢幕尺寸都有明確比例與最小高度，避免 Canvas 高度為 0 */
+        #canvas-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            min-height: 320px;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .tab-active {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+        }
+        .case-btn-active {
+            border-color: #2563eb;
+            background-color: #eff6ff;
+            color: #1e3a8a;
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.12);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 頂部導覽列與五大系列分頁 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3">
+            <div class="flex items-center justify-center md:justify-start">
+                <!-- 五大系列分頁按鈕 -->
+                <nav class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 w-full sm:w-auto" aria-label="實驗系列分頁">
+                    <button onclick="selectSeries(0)" id="tab-0" class="tab-active px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-150">
+                        1. 磁鐵棒的運動
+                    </button>
+                    <button onclick="selectSeries(1)" id="tab-1" class="bg-slate-50 text-slate-700 hover:bg-slate-100 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-150">
+                        2. 電流的變動
+                    </button>
+                    <button onclick="selectSeries(2)" id="tab-2" class="bg-slate-50 text-slate-700 hover:bg-slate-100 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-150">
+                        3. 面積的改變
+                    </button>
+                    <button onclick="selectSeries(3)" id="tab-3" class="bg-slate-50 text-slate-700 hover:bg-slate-100 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-150">
+                        4. 線圈轉動
+                    </button>
+                    <button onclick="selectSeries(4)" id="tab-4" class="bg-slate-50 text-slate-700 hover:bg-slate-100 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-150">
+                        5. 能量守恆
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- 左側：互動模擬畫布卡片 -->
+            <section class="lg:col-span-7 xl:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <!-- 工具列 -->
+                <div class="px-4 sm:px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <span id="series-badge" class="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-700 text-xs font-bold">
+                            系列一
+                        </span>
+                        <h2 id="series-title" class="text-sm sm:text-base font-extrabold text-slate-800">
+                            磁鐵棒的運動
+                        </h2>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <button id="btn-vectors" onclick="toggleVectors()" aria-pressed="false" class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs sm:text-sm font-medium hover:bg-slate-100 transition inline-flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
+                            <span>顯示感應電流與磁場：關</span>
+                        </button>
+                        <button id="btn-flux" onclick="toggleFlux()" aria-pressed="false" class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs sm:text-sm font-medium hover:bg-slate-100 transition inline-flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-indigo-500 inline-block"></span>
+                            <span>顯示磁通量：關</span>
+                        </button>
+                        <button id="btn-mode" onclick="toggleMode()" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-medium hover:bg-emerald-700 transition shadow-sm">
+                            目前：手動操作（切換自動）
+                        </button>
+                        <button onclick="resetExperiment()" class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs sm:text-sm font-medium hover:bg-slate-100 transition">
+                            重置
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 互動提示與即時磁通量列 -->
+                <div class="px-4 sm:px-5 py-2.5 bg-blue-50/70 border-b border-blue-100 flex flex-wrap items-center justify-between gap-2 text-xs text-blue-800">
+                    <span id="hint-text" class="font-semibold">請左右拖曳「磁鐵棒」觀察感應電流與方向</span>
+                    <div id="flux-box" class="hidden items-center gap-2.5 bg-white px-4 py-1.5 rounded-xl border-2 border-indigo-200 shadow-sm">
+                        <span class="text-slate-700 font-bold text-sm sm:text-base">磁通量 Φ：</span>
+                        <span id="flux-value" class="font-mono font-extrabold text-lg sm:text-xl text-indigo-700 tabular-nums min-w-[104px] text-right">0.00 mWb</span>
+                    </div>
+                </div>
+
+                <!-- HTML5 Canvas 容器 -->
+                <div id="canvas-container" class="bg-white">
+                    <canvas id="physicsCanvas"></canvas>
+                </div>
+            </section>
+
+            <!-- 右側：放大檢流計與狀況選擇面板 -->
+            <aside class="lg:col-span-5 xl:col-span-4 flex flex-col gap-5">
+                <!-- 放大版即時同步檢流計卡片 -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+                    <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
+                        <div>
+                            <h3 class="text-sm font-extrabold text-slate-800">檢流計即時同步監測</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">與線圈端檢流計數值及偏轉同步</p>
+                        </div>
+                        <span id="result-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                            無感應電流 ✕
+                        </span>
+                    </div>
+
+                    <!-- 放大版 SVG 檢流計錶盤 -->
+                    <div class="bg-slate-900 rounded-2xl p-3.5 shadow-inner">
+                        <div class="bg-slate-50 rounded-xl p-2 relative overflow-hidden">
+                            <svg viewBox="0 0 300 165" class="w-full h-auto block" aria-label="同步檢流計錶盤">
+                                <!-- 刻度弧線 -->
+                                <path d="M 62 76 A 106 106 0 0 1 238 76" fill="none" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" />
+                                <!-- 主要刻度線 (-30 ~ +30 μA，對應 ±48°) -->
+                                <g stroke-linecap="round">
+                                    <line x1="150" y1="29" x2="150" y2="45" stroke="#0f172a" stroke-width="3" />
+                                    <line x1="150" y1="29" x2="150" y2="42" stroke="#64748b" stroke-width="2.2" transform="rotate(-16 150 135)" />
+                                    <line x1="150" y1="29" x2="150" y2="42" stroke="#64748b" stroke-width="2.2" transform="rotate(-32 150 135)" />
+                                    <line x1="150" y1="29" x2="150" y2="44" stroke="#475569" stroke-width="2.5" transform="rotate(-48 150 135)" />
+                                    <line x1="150" y1="29" x2="150" y2="42" stroke="#64748b" stroke-width="2.2" transform="rotate(16 150 135)" />
+                                    <line x1="150" y1="29" x2="150" y2="42" stroke="#64748b" stroke-width="2.2" transform="rotate(32 150 135)" />
+                                    <line x1="150" y1="29" x2="150" y2="44" stroke="#475569" stroke-width="2.5" transform="rotate(48 150 135)" />
+                                    <!-- 次要刻度 -->
+                                    <line x1="150" y1="31" x2="150" y2="39" stroke="#94a3b8" stroke-width="1.5" transform="rotate(-8 150 135)" />
+                                    <line x1="150" y1="31" x2="150" y2="39" stroke="#94a3b8" stroke-width="1.5" transform="rotate(-24 150 135)" />
+                                    <line x1="150" y1="31" x2="150" y2="39" stroke="#94a3b8" stroke-width="1.5" transform="rotate(-40 150 135)" />
+                                    <line x1="150" y1="31" x2="150" y2="39" stroke="#94a3b8" stroke-width="1.5" transform="rotate(8 150 135)" />
+                                    <line x1="150" y1="31" x2="150" y2="39" stroke="#94a3b8" stroke-width="1.5" transform="rotate(24 150 135)" />
+                                    <line x1="150" y1="31" x2="150" y2="39" stroke="#94a3b8" stroke-width="1.5" transform="rotate(40 150 135)" />
+                                </g>
+                                <!-- 刻度數字 -->
+                                <g fill="#475569" font-size="11" font-weight="700" text-anchor="middle" font-family="Inter, sans-serif">
+                                    <text x="150" y="21">0</text>
+                                    <text x="116" y="27">-10</text>
+                                    <text x="85" y="42">-20</text>
+                                    <text x="58" y="65">-30</text>
+                                    <text x="184" y="27">+10</text>
+                                    <text x="215" y="42">+20</text>
+                                    <text x="242" y="65">+30</text>
+                                </g>
+                                <!-- G 符號與單位 -->
+                                <text x="150" y="98" fill="#334155" font-size="22" font-weight="800" text-anchor="middle" font-family="Inter, sans-serif">G</text>
+                                <text x="150" y="114" fill="#64748b" font-size="11" font-weight="600" text-anchor="middle" font-family="Inter, sans-serif">μA</text>
+
+                                <!-- 同步紅色指針（繞 (150, 135) 旋轉） -->
+                                <g id="large-galv-needle" transform="rotate(0 150 135)">
+                                    <line x1="150" y1="135" x2="150" y2="38" stroke="#ef4444" stroke-width="4" stroke-linecap="round" />
+                                    <polygon points="150,33 145.5,45 154.5,45" fill="#ef4444" />
+                                </g>
+                                <!-- 中心樞紐 -->
+                                <circle cx="150" cy="135" r="9" fill="#0f172a" />
+                                <circle cx="150" cy="135" r="3.5" fill="#94a3b8" />
+                            </svg>
+                        </div>
+
+                        <!-- 數位讀數與偏轉方向同步顯示列 -->
+                        <div class="mt-3 flex items-center justify-between px-2 text-xs sm:text-sm">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span>
+                                <span class="text-slate-300 font-semibold">即時電流讀數</span>
+                            </div>
+                            <div class="flex items-center gap-2.5">
+                                <span id="galv-dir" class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 text-xs font-bold">
+                                    中央零點
+                                </span>
+                                <span id="galv-numeric" class="font-mono font-extrabold text-base sm:text-lg text-white tabular-nums min-w-[82px] text-right">
+                                    0.0 μA
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 實驗狀況選擇卡片 -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-extrabold text-slate-800">選擇實驗狀況</h3>
+                        <span class="text-xs text-slate-500">狀況 1 可手動｜狀況 2、3 自動演示</span>
+                    </div>
+                    <div id="case-buttons" class="flex flex-col gap-2.5">
+                        <!-- 由 JS 動態產生 -->
+                    </div>
+                </div>
+            </aside>
+
+        </div>
+    </main>
+
+    <script>
+        /**
+         * ============================================================================
+         * 物理教學資料庫：嚴格依據法拉第定律、冷次定律與安培右手定則編寫
+         * ============================================================================
+         */
+        const SERIES_DATA = [
+            {
+                badge: '系列一',
+                title: '磁鐵棒的運動',
+                cases: [
+                    {
+                        label: '狀況 1：磁鐵棒與線圈皆靜止',
+                        desc: '無相對運動，磁通量不變（可手動拖曳磁鐵）',
+                        hasCurrent: false
+                    },
+                    {
+                        label: '狀況 2：磁鐵棒以速率 v 移近線圈',
+                        desc: 'N 極向左靠近，向左磁通量增加',
+                        hasCurrent: true
+                    },
+                    {
+                        label: '狀況 3：磁鐵棒以速率 v 遠離線圈',
+                        desc: 'N 極向右遠離，向左磁通量減少',
+                        hasCurrent: true
+                    }
+                ]
+            },
+            {
+                badge: '系列二',
+                title: '電流的變動（互感）',
+                cases: [
+                    {
+                        label: '狀況 1：迴路已接通一段時間',
+                        desc: '主線圈維持穩定電流（可點擊開關 S 切換）',
+                        hasCurrent: false
+                    },
+                    {
+                        label: '狀況 2：將有穩定電流的開關 S 打開之瞬間',
+                        desc: '主電流瞬間減小至 0，產生同向感應電流',
+                        hasCurrent: true
+                    },
+                    {
+                        label: '狀況 3：將斷路狀態的開關 S 關上之瞬間',
+                        desc: '主電流從 0 瞬間增大，產生反向感應電流',
+                        hasCurrent: true
+                    }
+                ]
+            },
+            {
+                badge: '系列三',
+                title: '面積的改變',
+                cases: [
+                    {
+                        label: '狀況 1：線圈固定不動',
+                        desc: '通過線圈的磁力線數目不變（可左右拖曳）',
+                        hasCurrent: false
+                    },
+                    {
+                        label: '狀況 2：線圈向左移出磁場',
+                        desc: '磁場內有效面積減少，磁通量減少',
+                        hasCurrent: true
+                    },
+                    {
+                        label: '狀況 3：線圈向右移入磁場',
+                        desc: '磁場內有效面積增加，磁通量增加',
+                        hasCurrent: true
+                    }
+                ]
+            },
+            {
+                badge: '系列四',
+                title: '線圈轉動',
+                cases: [
+                    {
+                        label: '狀況 1：線圈不轉動，垂直向上平移',
+                        desc: '垂直於磁場的有效面積不變（可上下拖曳）',
+                        hasCurrent: false
+                    },
+                    {
+                        label: '狀況 2：以線圈左端為軸，逆時針向上翻轉',
+                        desc: '垂直於磁場的有效面積 A cosθ 減少',
+                        hasCurrent: true
+                    },
+                    {
+                        label: '狀況 3：繞中央鉛直軸水平旋轉',
+                        desc: '線圈面始終垂直於磁場，磁通量不變',
+                        hasCurrent: false
+                    }
+                ]
+            },
+            {
+                badge: '系列五',
+                title: '冷次定律與能量守恆',
+                cases: [
+                    {
+                        label: '狀況 1：遵守冷次定律（符合能量守恆）',
+                        desc: '逆時針電流產生向左磁力 F，金屬棒減速停下並轉換為熱能',
+                        hasCurrent: true
+                    },
+                    {
+                        label: '狀況 2：違反冷次定律（不遵守能量守恆）',
+                        desc: '順時針電流產生向右磁力 F，金屬棒不斷加速、動能無限增加',
+                        hasCurrent: true
+                    }
+                ]
+            }
+        ];
+
+        /**
+         * ============================================================================
+         * 全域狀態與畫布管理（邏輯座標系 800 x 600）
+         * ============================================================================
+         */
+        const LOGICAL_W = 800;
+        const LOGICAL_H = 600;
+
+        let currentSeries = 0;
+        let currentCase = 0;
+        let showVectors = false;
+        let showFlux = false;
+        let interactionMode = 'manual'; // 'manual' | 'auto'
+
+        let animTime = 0;
+        let flowPhase = 0;
+        const CYCLE_DURATION = 7.0; // 慢速演示週期（秒）
+        let lastTimestamp = 0;
+        let currentNeedleAngle = 0; // 正規化偏轉值 [-1, 1]
+        let currentFlux = 0; // 即時磁通量（單位：mWb）
+
+        // 手動互動物理狀態
+        const manual = {
+            // 系列一：磁鐵棒 X 座標
+            magnetX: 470,
+            magnetVx: 0,
+            // 系列二：開關 S 與主線圈電流狀態
+            switchClosed: true,
+            primaryCurrent: 1.0,
+            inducedPulse: 0,
+            // 系列三：線圈水平偏移量（0 表示部分在磁場內）
+            coil3X: 0,
+            coil3Vx: 0,
+            // 系列四：垂直偏移、左端翻轉角、水平旋轉角
+            coil4Y: 0,
+            coil4Tilt: 0,
+            coil4TiltV: 0,
+            coil4Spin: 0,
+            // 系列五：金屬棒位置與速度
+            rod5X: 300,
+            rod5V: 0.8
+        };
+
+        // 拖曳指標狀態
+        const drag = {
+            active: false,
+            target: null, // 'magnet' | 'coil3' | 'coil4_y' | 'coil4_tilt' | 'coil4_spin' | 'rod5'
+            startX: 0,
+            startY: 0,
+            origVal: 0
+        };
+
+        let canvas, ctx;
+
+        /**
+         * ============================================================================
+         * UI 控制與狀態同步函式
+         * ============================================================================
+         */
+        function selectSeries(seriesIdx) {
+            currentSeries = seriesIdx;
+            // 更新分頁按鈕樣式
+            for (let i = 0; i < SERIES_DATA.length; i++) {
+                const tab = document.getElementById('tab-' + i);
+                if (!tab) continue;
+                if (i === seriesIdx) {
+                    tab.className = 'tab-active px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-150';
+                } else {
+                    tab.className = 'bg-slate-50 text-slate-700 hover:bg-slate-100 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-150';
+                }
+            }
+            const data = SERIES_DATA[seriesIdx];
+            document.getElementById('series-badge').textContent = data.badge;
+            document.getElementById('series-title').textContent = data.title;
+
+            renderCaseButtons();
+            selectCase(0);
+        }
+
+        function renderCaseButtons() {
+            const container = document.getElementById('case-buttons');
+            const cases = SERIES_DATA[currentSeries].cases;
+            container.innerHTML = '';
+            cases.forEach((c, idx) => {
+                const btn = document.createElement('button');
+                btn.id = 'case-btn-' + idx;
+                btn.onclick = () => selectCase(idx);
+                btn.className = 'w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-blue-300 hover:bg-slate-50 transition-all flex items-center justify-between gap-3';
+                const badgeClass = c.hasCurrent
+                    ? 'bg-emerald-100 text-emerald-700'
+                    : 'bg-slate-100 text-slate-500';
+                const badgeSymbol = c.hasCurrent ? '✓' : '✕';
+                btn.innerHTML =
+                    '<div class="min-w-0">' +
+                        '<div class="text-xs sm:text-sm font-bold text-slate-800">' + c.label + '</div>' +
+                        '<div class="text-xs text-slate-500 mt-0.5">' + c.desc + '</div>' +
+                    '</div>' +
+                    '<span class="w-7 h-7 rounded-full ' + badgeClass + ' flex items-center justify-center text-xs font-extrabold shrink-0">' +
+                        badgeSymbol +
+                    '</span>';
+                container.appendChild(btn);
+            });
+        }
+
+        function selectCase(caseIdx) {
+            currentCase = caseIdx;
+            animTime = 0;
+            // 系列五預設直接自動演示；其餘系列狀況 1 預設手動操作，狀況 2、3 預設自動慢速演示
+            interactionMode = (currentSeries === 4 || caseIdx !== 0) ? 'auto' : 'manual';
+            resetManualPositionsForCase();
+            updateCaseButtonStyles();
+            updateModeUI();
+            updateHintText();
+        }
+
+        // 依目前系列與狀況重設手動互動參數與速度
+        function resetManualPositionsForCase() {
+            manual.magnetVx = 0;
+            manual.coil3Vx = 0;
+            manual.coil4TiltV = 0;
+            manual.inducedPulse = 0;
+
+            if (currentSeries === 0) {
+                manual.magnetX = currentCase === 2 ? 355 : 480;
+            } else if (currentSeries === 1) {
+                const closed = currentCase !== 1;
+                manual.switchClosed = closed;
+                manual.primaryCurrent = closed ? 1.0 : 0.0;
+            } else if (currentSeries === 2) {
+                if (currentCase === 1) manual.coil3X = 65;
+                else if (currentCase === 2) manual.coil3X = -130;
+                else manual.coil3X = -10;
+            } else if (currentSeries === 3) {
+                manual.coil4Y = 0;
+                manual.coil4Tilt = 0;
+                manual.coil4Spin = 0;
+            } else if (currentSeries === 4) {
+                manual.rod5X = 290;
+                manual.rod5V = currentCase === 0 ? 1.0 : 0.25;
+            }
+        }
+
+        // 重置目前實驗狀況與檢流計指針
+        function resetExperiment() {
+            animTime = 0;
+            currentNeedleAngle = 0;
+            resetManualPositionsForCase();
+            updateLargeGalvanometer(0);
+        }
+
+        function updateCaseButtonStyles() {
+            const cases = SERIES_DATA[currentSeries].cases;
+            cases.forEach((_, idx) => {
+                const btn = document.getElementById('case-btn-' + idx);
+                if (!btn) return;
+                if (idx === currentCase) {
+                    btn.className = 'case-btn-active w-full text-left p-3.5 rounded-xl border-2 transition-all flex items-center justify-between gap-3';
+                } else {
+                    btn.className = 'w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-blue-300 hover:bg-slate-50 transition-all flex items-center justify-between gap-3';
+                }
+            });
+        }
+
+        function toggleMode() {
+            interactionMode = (interactionMode === 'manual') ? 'auto' : 'manual';
+            animTime = 0;
+            updateModeUI();
+            updateHintText();
+        }
+
+        function updateModeUI() {
+            const btn = document.getElementById('btn-mode');
+            if (!btn) return;
+            if (interactionMode === 'manual') {
+                btn.textContent = '目前：手動操作（切換自動）';
+                btn.className = 'px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-medium hover:bg-emerald-700 transition shadow-sm';
+            } else {
+                btn.textContent = '目前：自動演示（切換手動）';
+                btn.className = 'px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs sm:text-sm font-medium hover:bg-blue-700 transition shadow-sm';
+            }
+        }
+
+        function toggleVectors() {
+            showVectors = !showVectors;
+            const btn = document.getElementById('btn-vectors');
+            if (!btn) return;
+            btn.setAttribute('aria-pressed', String(showVectors));
+            if (showVectors) {
+                btn.className = 'px-3 py-1.5 rounded-xl bg-amber-500 text-white text-xs sm:text-sm font-semibold hover:bg-amber-600 transition shadow-sm inline-flex items-center gap-1.5';
+                btn.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-white inline-block"></span><span>顯示感應電流與磁場：開</span>';
+            } else {
+                btn.className = 'px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs sm:text-sm font-medium hover:bg-slate-100 transition inline-flex items-center gap-1.5';
+                btn.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span><span>顯示感應電流與磁場：關</span>';
+            }
+        }
+
+        function toggleFlux() {
+            showFlux = !showFlux;
+            const btn = document.getElementById('btn-flux');
+            const box = document.getElementById('flux-box');
+            if (btn) {
+                btn.setAttribute('aria-pressed', String(showFlux));
+                if (showFlux) {
+                    btn.className = 'px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs sm:text-sm font-semibold hover:bg-indigo-700 transition shadow-sm inline-flex items-center gap-1.5';
+                    btn.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-white inline-block"></span><span>顯示磁通量：開</span>';
+                } else {
+                    btn.className = 'px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs sm:text-sm font-medium hover:bg-slate-100 transition inline-flex items-center gap-1.5';
+                    btn.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-indigo-500 inline-block"></span><span>顯示磁通量：關</span>';
+                }
+            }
+            if (box) {
+                if (showFlux) {
+                    box.classList.remove('hidden');
+                    box.classList.add('flex');
+                } else {
+                    box.classList.add('hidden');
+                    box.classList.remove('flex');
+                }
+            }
+        }
+
+        // 即時更新磁通量顯示（單位：mWb）
+        function updateFluxDisplay(fluxMwb) {
+            const el = document.getElementById('flux-value');
+            if (el) {
+                el.textContent = Math.max(0, fluxMwb).toFixed(2) + ' mWb';
+            }
+        }
+
+        // 依目前系列與操作模式更新上方提示文字
+        function updateHintText() {
+            const el = document.getElementById('hint-text');
+            if (!el) return;
+
+            if (currentSeries === 4) {
+                el.textContent = currentCase === 0
+                    ? '遵守冷次定律：金屬棒受向左磁力 F 減速，動能轉化為電阻 R 的熱能'
+                    : '違反冷次定律：金屬棒受向右磁力 F 不斷加速，動能隨時間無限暴增';
+                return;
+            }
+
+            if (interactionMode === 'auto') {
+                el.textContent = '自動演示中：也可直接拖曳元件或點擊開關切換為手動操作';
+                return;
+            }
+
+            if (currentSeries === 0) {
+                el.textContent = '請左右拖曳「磁鐵棒」觀察感應電流與方向';
+            } else if (currentSeries === 1) {
+                el.textContent = '請點擊右側電路中的「開關 S」切換斷開／接通';
+            } else if (currentSeries === 2) {
+                el.textContent = '請左右拖曳「綠色線圈」移出或移入磁場';
+            } else if (currentSeries === 3) {
+                if (currentCase === 0) {
+                    el.textContent = '請上下拖曳「綠色線圈」垂直平移';
+                } else if (currentCase === 1) {
+                    el.textContent = '請上下拖曳「線圈右端」以左端為軸翻轉';
+                } else {
+                    el.textContent = '請左右拖曳「綠色線圈」繞中央鉛直軸水平旋轉';
+                }
+            }
+        }
+
+        // 同步更新右側放大版檢流計指針、數位讀數與狀態徽章
+        function updateLargeGalvanometer(deflection = 0) {
+            const clamped = Math.max(-1, Math.min(1, deflection));
+            const needle = document.getElementById('large-galv-needle');
+            if (needle) {
+                const deg = clamped * 48; // 對應錶盤 ±48°
+                needle.setAttribute('transform', 'rotate(' + deg.toFixed(2) + ' 150 135)');
+            }
+
+            const microAmp = clamped * 30;
+            const numericEl = document.getElementById('galv-numeric');
+            if (numericEl) {
+                const absVal = Math.abs(microAmp);
+                const sign = absVal < 0.05 ? '' : (microAmp > 0 ? '+' : '-');
+                numericEl.textContent = sign + absVal.toFixed(1) + ' μA';
+            }
+
+            const dirEl = document.getElementById('galv-dir');
+            if (dirEl) {
+                if (Math.abs(clamped) < 0.035) {
+                    dirEl.textContent = '中央零點';
+                    dirEl.className = 'px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 text-xs font-bold';
+                } else if (clamped > 0) {
+                    dirEl.textContent = '向右偏轉 →';
+                    dirEl.className = 'px-2 py-0.5 rounded-md bg-red-500/20 text-red-300 text-xs font-bold';
+                } else {
+                    dirEl.textContent = '← 向左偏轉';
+                    dirEl.className = 'px-2 py-0.5 rounded-md bg-red-500/20 text-red-300 text-xs font-bold';
+                }
+            }
+
+            const badgeEl = document.getElementById('result-badge');
+            if (badgeEl) {
+                if (Math.abs(clamped) < 0.035) {
+                    badgeEl.textContent = '無感應電流 ✕';
+                    badgeEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200';
+                } else {
+                    badgeEl.textContent = '有感應電流 ✓';
+                    badgeEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 border border-emerald-200';
+                }
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 通用物理繪圖工具函式
+         * ============================================================================
+         */
+        function drawRoundedRectPath(ctx, x, y, w, h, r) {
+            const radius = Math.min(r, w / 2, h / 2);
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + w - radius, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+            ctx.lineTo(x + w, y + h - radius);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+            ctx.lineTo(x + radius, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+        }
+
+        function drawGridBackground() {
+            ctx.save();
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+            ctx.strokeStyle = '#f1f5f9';
+            ctx.lineWidth = 1;
+            for (let x = 0; x <= LOGICAL_W; x += 40) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, LOGICAL_H);
+                ctx.stroke();
+            }
+            for (let y = 0; y <= LOGICAL_H; y += 40) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(LOGICAL_W, y);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function drawArrowHead(x, y, angle, size, color) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.fillStyle = color;
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2.2;
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(size * 0.72, 0);
+            ctx.lineTo(-size * 0.52, -size * 0.54);
+            ctx.lineTo(-size * 0.2, 0);
+            ctx.lineTo(-size * 0.52, size * 0.54);
+            ctx.closePath();
+            ctx.stroke();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawVectorArrow(x1, y1, x2, y2, color, width = 3.5) {
+            const angle = Math.atan2(y2 - y1, x2 - x1);
+            const len = Math.hypot(x2 - x1, y2 - y1);
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+            if (len > 8) {
+                drawArrowHead(x2, y2, angle, Math.max(12, width * 3.6), color);
+            }
+            ctx.restore();
+        }
+
+        // 繪製等效感應磁場小磁鐵（左紅 N 極、右藍 S 極，依方向角度旋轉）
+        function drawEquivalentMagnet(cx, cy, angleRad, scale = 1) {
+            const totalW = 54 * scale;
+            const h = 18 * scale;
+            const halfW = totalW / 2;
+
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(angleRad);
+
+            // 微微外光暈凸顯等效感應磁極
+            ctx.shadowColor = 'rgba(245, 158, 11, 0.35)';
+            ctx.shadowBlur = 8;
+
+            // 左半部 N 極（紅）
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(-halfW, -h / 2, halfW, h);
+
+            // 右半部 S 極（藍）
+            ctx.fillStyle = '#2563eb';
+            ctx.fillRect(0, -h / 2, halfW, h);
+
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1.6;
+            ctx.strokeRect(-halfW, -h / 2, totalW, h);
+
+            // 中心分界線
+            ctx.beginPath();
+            ctx.moveTo(0, -h / 2);
+            ctx.lineTo(0, h / 2);
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '800 ' + Math.max(10, Math.round(11 * scale)) + 'px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('N', -halfW / 2, 0.5);
+            ctx.fillText('S', halfW / 2, 0.5);
+
+            ctx.restore();
+        }
+
+        // 繪製帶有底部開口的圓形／橢圓透視線圈，回傳左右開口端點供導線連接
+        function drawOpenCircularCoil(cx, cy, rx, ry, strokeColor = '#334155', highlightColor = '#64748b') {
+            const gapHalfAngle = 0.24; // 底部開口半角（弧度）
+            const startA = Math.PI / 2 + gapHalfAngle;
+            const endA = Math.PI / 2 - gapHalfAngle + Math.PI * 2;
+
+            ctx.save();
+            ctx.strokeStyle = strokeColor;
+            ctx.lineWidth = 6.5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, rx, ry, 0, startA, endA, false);
+            ctx.stroke();
+
+            // 內側高光增加立體感
+            ctx.strokeStyle = highlightColor;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, rx - 1.5, ry - 1.5, 0, startA + 0.12, endA - 0.12, false);
+            ctx.stroke();
+            ctx.restore();
+
+            return {
+                leftEnd: {
+                    x: cx + Math.cos(startA) * rx,
+                    y: cy + Math.sin(startA) * ry
+                },
+                rightEnd: {
+                    x: cx + Math.cos(endA - Math.PI * 2) * rx,
+                    y: cy + Math.sin(endA - Math.PI * 2) * ry
+                }
+            };
+        }
+
+        // 繪製畫布上的檢流計元件，回傳左右接線柱端點
+        function drawGalvanometer(cx, cy, deflection = 0) {
+            const w = 126;
+            const h = 84;
+            const x = cx - w / 2;
+            const y = cy - h / 2;
+            const clamped = Math.max(-1, Math.min(1, deflection));
+            const needleAngle = -Math.PI / 2 + clamped * (48 * Math.PI / 180);
+
+            ctx.save();
+            // 接線柱
+            const leftTerm = { x: cx - 32, y: y - 4 };
+            const rightTerm = { x: cx + 32, y: y - 4 };
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.arc(leftTerm.x, leftTerm.y, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#3b82f6';
+            ctx.beginPath();
+            ctx.arc(rightTerm.x, rightTerm.y, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 外殼
+            drawRoundedRectPath(ctx, x, y, w, h, 12);
+            ctx.fillStyle = '#1e293b';
+            ctx.fill();
+
+            // 錶盤內框
+            drawRoundedRectPath(ctx, x + 8, y + 8, w - 16, h - 24, 8);
+            ctx.fillStyle = '#f8fafc';
+            ctx.fill();
+
+            // 刻度弧線與刻度
+            const pivotX = cx;
+            const pivotY = y + h - 22;
+            const arcR = 27;
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(pivotX, pivotY, arcR, Math.PI * 1.24, Math.PI * 1.76);
+            ctx.stroke();
+
+            for (let i = -3; i <= 3; i++) {
+                const a = -Math.PI / 2 + (i / 3) * (48 * Math.PI / 180);
+                const r1 = arcR - 5;
+                const r2 = arcR + 2;
+                ctx.beginPath();
+                ctx.moveTo(pivotX + Math.cos(a) * r1, pivotY + Math.sin(a) * r1);
+                ctx.lineTo(pivotX + Math.cos(a) * r2, pivotY + Math.sin(a) * r2);
+                ctx.stroke();
+            }
+
+            // G 標誌
+            ctx.fillStyle = '#334155';
+            ctx.font = '800 13px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('G', pivotX, pivotY - 12);
+
+            // 指針
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 2.6;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(pivotX, pivotY);
+            ctx.lineTo(pivotX + Math.cos(needleAngle) * (arcR + 3), pivotY + Math.sin(needleAngle) * (arcR + 3));
+            ctx.stroke();
+
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(pivotX, pivotY, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 底部文字
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = '700 11px Inter, sans-serif';
+            ctx.fillText('檢流計', cx, y + h - 8);
+            ctx.restore();
+
+            return { leftTerm, rightTerm };
+        }
+
+        // 繪製磁鐵棒（左 N 極紅、右 S 極藍，具立體側面）
+        function drawBarMagnet(cx, cy) {
+            const totalW = 186;
+            const h = 42;
+            const halfW = totalW / 2;
+            const depthX = 8;
+            const depthY = -8;
+            const topY = cy - h / 2;
+
+            ctx.save();
+            // 右側立體側面（S 極延伸）
+            ctx.fillStyle = '#1d4ed8';
+            ctx.beginPath();
+            ctx.moveTo(cx + halfW, topY);
+            ctx.lineTo(cx + halfW + depthX, topY + depthY);
+            ctx.lineTo(cx + halfW + depthX, topY + h + depthY);
+            ctx.lineTo(cx + halfW, topY + h);
+            ctx.closePath();
+            ctx.fill();
+
+            // 頂面立體邊緣
+            ctx.fillStyle = '#f87171';
+            ctx.beginPath();
+            ctx.moveTo(cx - halfW, topY);
+            ctx.lineTo(cx - halfW + depthX, topY + depthY);
+            ctx.lineTo(cx + depthX, topY + depthY);
+            ctx.lineTo(cx, topY);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#60a5fa';
+            ctx.beginPath();
+            ctx.moveTo(cx, topY);
+            ctx.lineTo(cx + depthX, topY + depthY);
+            ctx.lineTo(cx + halfW + depthX, topY + depthY);
+            ctx.lineTo(cx + halfW, topY);
+            ctx.closePath();
+            ctx.fill();
+
+            // 左半部 N 極（紅）
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(cx - halfW, topY, halfW, h);
+
+            // 右半部 S 極（藍）
+            ctx.fillStyle = '#2563eb';
+            ctx.fillRect(cx, topY, halfW, h);
+
+            // 外框與 N / S 字樣
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(cx - halfW, topY, totalW, h);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '800 18px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('N', cx - halfW / 2, cy + 1);
+            ctx.fillText('S', cx + halfW / 2, cy + 1);
+            ctx.restore();
+        }
+
+        // 繪製上下磁極（上 N 下 S）與均勻向下原磁場磁力線
+        function drawUniformVerticalField(leftX, rightX, topY, bottomY) {
+            const poleW = rightX - leftX;
+            const poleH = 44;
+            const depthX = 10;
+            const depthY = -8;
+            const nTop = topY;
+            const sTop = bottomY - poleH;
+            const fieldStartY = nTop + poleH;
+            const fieldEndY = sTop;
+
+            ctx.save();
+            // 均勻向下磁力線
+            const cols = 5;
+            for (let i = 0; i < cols; i++) {
+                const t = (i + 0.5) / cols;
+                const fx = leftX + t * poleW;
+                ctx.strokeStyle = 'rgba(139, 92, 246, 0.52)';
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                ctx.moveTo(fx, fieldStartY);
+                ctx.lineTo(fx, fieldEndY);
+                ctx.stroke();
+
+                const midY = (fieldStartY + fieldEndY) / 2;
+                drawArrowHead(fx, midY, Math.PI / 2, 11, '#7c3aed');
+            }
+
+            // 上方 N 極磁鐵
+            ctx.fillStyle = '#b91c1c';
+            ctx.beginPath();
+            ctx.moveTo(rightX, nTop);
+            ctx.lineTo(rightX + depthX, nTop + depthY);
+            ctx.lineTo(rightX + depthX, nTop + poleH + depthY);
+            ctx.lineTo(rightX, nTop + poleH);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#f87171';
+            ctx.beginPath();
+            ctx.moveTo(leftX, nTop);
+            ctx.lineTo(leftX + depthX, nTop + depthY);
+            ctx.lineTo(rightX + depthX, nTop + depthY);
+            ctx.lineTo(rightX, nTop);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(leftX, nTop, poleW, poleH);
+            ctx.strokeStyle = '#991b1b';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(leftX, nTop, poleW, poleH);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '800 18px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('N', leftX + poleW / 2, nTop + poleH / 2 + 1);
+
+            // 下方 S 極磁鐵
+            ctx.fillStyle = '#1d4ed8';
+            ctx.beginPath();
+            ctx.moveTo(rightX, sTop);
+            ctx.lineTo(rightX + depthX, sTop + depthY);
+            ctx.lineTo(rightX + depthX, sTop + poleH + depthY);
+            ctx.lineTo(rightX, sTop + poleH);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#60a5fa';
+            ctx.beginPath();
+            ctx.moveTo(leftX, sTop);
+            ctx.lineTo(leftX + depthX, sTop + depthY);
+            ctx.lineTo(rightX + depthX, sTop + depthY);
+            ctx.lineTo(rightX, sTop);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#2563eb';
+            ctx.fillRect(leftX, sTop, poleW, poleH);
+            ctx.strokeStyle = '#1e40af';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(leftX, sTop, poleW, poleH);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText('S', leftX + poleW / 2, sTop + poleH / 2 + 1);
+            ctx.restore();
+        }
+
+        // 沿著圓形／橢圓線圈繪製流動電流箭頭
+        // dir = +1：右側看逆時針；dir = -1：右側看順時針
+        function drawEllipseFlowArrows(cx, cy, rx, ry, dir, color, intensity = 1) {
+            if (Math.abs(dir) < 0.01 || intensity <= 0.04) return;
+            const gapHalfAngle = 0.24;
+            const minA = Math.PI / 2 + gapHalfAngle + 0.15;
+            const maxA = Math.PI / 2 - gapHalfAngle + Math.PI * 2 - 0.15;
+            const span = maxA - minA;
+            const count = 6;
+
+            ctx.save();
+            ctx.globalAlpha = Math.min(1, 0.45 + intensity * 0.65);
+            for (let i = 0; i < count; i++) {
+                let frac = (i / count + (dir < 0 ? flowPhase : -flowPhase)) % 1;
+                if (frac < 0) frac += 1;
+                const a = minA + frac * span;
+                const px = cx + Math.cos(a) * rx;
+                const py = cy + Math.sin(a) * ry;
+
+                const dx = -Math.sin(a) * rx * (dir < 0 ? 1 : -1);
+                const dy = Math.cos(a) * ry * (dir < 0 ? 1 : -1);
+                const tangent = Math.atan2(dy, dx);
+                drawArrowHead(px, py, tangent, 16.5, color);
+            }
+            ctx.restore();
+        }
+
+        // 沿著多邊形邊界繪製流動箭頭（用於系列三與系列四矩形線圈）
+        // inducedBDown = true：感應磁場向下（右手大拇指朝下 => 俯視順時針：pFL -> pBL -> pBR -> pFR）
+        // inducedBDown = false：感應磁場向上（右手大拇指朝上 => 俯視逆時針：pFL -> pFR -> pBR -> pBL）
+        function drawSegmentFlowArrows(points, inducedBDown, color, intensity = 1) {
+            if (intensity <= 0.04) return;
+            // points 原始順序為 [pFL(前左), pFR(前右), pBR(後右), pBL(後左)]（即俯視逆時針）
+            const ordered = inducedBDown ? [points[0], points[3], points[2], points[1]] : points;
+
+            ctx.save();
+            ctx.globalAlpha = Math.min(1, 0.45 + intensity * 0.65);
+            for (let i = 0; i < ordered.length; i++) {
+                const p1 = ordered[i];
+                const p2 = ordered[(i + 1) % ordered.length];
+                const dx = p2.x - p1.x;
+                const dy = p2.y - p1.y;
+                const len = Math.hypot(dx, dy);
+                if (len < 15) continue;
+                const angle = Math.atan2(dy, dx);
+                const num = len > 110 ? 2 : 1;
+                for (let k = 0; k < num; k++) {
+                    const t = ((k + 0.5) / num + flowPhase) % 1;
+                    const ax = p1.x + dx * t;
+                    const ay = p1.y + dy * t;
+                    drawArrowHead(ax, ay, angle, 16.5, color);
+                }
+            }
+            ctx.restore();
+        }
+
+        // 繪製平滑平行的軟導線（系列三與系列四使用，拖曳時自然伸縮不打結）
+        function drawFlexibleLead(startPt, endPt, color = '#15803d', width = 4.2) {
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(startPt.x, startPt.y);
+            const midX = (startPt.x + endPt.x) * 0.5;
+            const cp1x = startPt.x - Math.max(40, (startPt.x - endPt.x) * 0.48);
+            const cp1y = startPt.y + 18;
+            const cp2x = endPt.x + Math.min(25, (midX - endPt.x) * 0.2);
+            const cp2y = endPt.y - 95;
+            ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, endPt.x, endPt.y);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        /**
+         * ============================================================================
+         * 系列一：磁鐵棒的運動
+         * ============================================================================
+         */
+        function renderSeries1(dt) {
+            const coilX = 240;
+            const coilY = 250;
+            const rx = 40;
+            const ry = 92;
+            const galvX = 240;
+            const galvY = 505;
+
+            let magX = manual.magnetX;
+            let vx = 0;
+
+            if (interactionMode === 'auto') {
+                const phase = (animTime % CYCLE_DURATION) / CYCLE_DURATION;
+                if (currentCase === 0) {
+                    magX = 480;
+                    vx = 0;
+                } else if (currentCase === 1) {
+                    // 移近線圈：向右起點平滑移至左側靠近線圈，稍作停頓後重置
+                    if (phase < 0.72) {
+                        const u = phase / 0.72;
+                        const smooth = 0.5 - 0.5 * Math.cos(Math.PI * u);
+                        magX = 590 - smooth * 235;
+                        vx = -Math.sin(Math.PI * u) * 0.95;
+                    } else {
+                        magX = 355;
+                        vx = 0;
+                    }
+                } else {
+                    // 遠離線圈：從線圈附近平滑移向右側
+                    if (phase < 0.72) {
+                        const u = phase / 0.72;
+                        const smooth = 0.5 - 0.5 * Math.cos(Math.PI * u);
+                        magX = 355 + smooth * 235;
+                        vx = Math.sin(Math.PI * u) * 0.95;
+                    } else {
+                        magX = 590;
+                        vx = 0;
+                    }
+                }
+                manual.magnetX = magX;
+            } else {
+                // 手動模式：使用拖曳速度並平滑衰減
+                vx = manual.magnetVx;
+                manual.magnetVx *= Math.pow(0.015, dt);
+                if (Math.abs(manual.magnetVx) < 0.01) manual.magnetVx = 0;
+            }
+
+            // 物理定律：原磁場 B 向左
+            // vx < 0 (移近) => 向左磁通量增 => B感 向右 => 右側看逆時針 (+1) => 檢流計向右偏 (+)
+            // vx > 0 (遠離) => 向左磁通量減 => B感 向左 => 右側看順時針 (-1) => 檢流計向左偏 (-)
+            const dNorm = (magX - coilX) / 100;
+            currentFlux = 1.60 / (1 + 0.85 * dNorm * dNorm); // 約 0.17 ~ 1.18 mWb
+
+            const proximityBoost = 0.55 + 0.65 * Math.max(0, 1 - (magX - 335) / 260);
+            const targetDeflection = Math.max(-1, Math.min(1, -vx * proximityBoost));
+            currentNeedleAngle += (targetDeflection - currentNeedleAngle) * Math.min(1, dt * 8);
+            const hasInd = Math.abs(currentNeedleAngle) > 0.035;
+
+            // 中軸參考虛線
+            ctx.save();
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([7, 6]);
+            ctx.beginPath();
+            ctx.moveTo(95, coilY);
+            ctx.lineTo(735, coilY);
+            ctx.stroke();
+            ctx.restore();
+
+            // 原磁場磁力線（由 N 極向左發出，始終可見）
+            const nFaceX = magX - 93;
+            const fieldReach = Math.max(150, nFaceX - (coilX - 85));
+            ctx.save();
+            ctx.strokeStyle = 'rgba(139, 92, 246, 0.58)';
+            ctx.lineWidth = 2.2;
+            [-1, 0, 1].forEach(idx => {
+                const startY = coilY + idx * 14;
+                const endX = nFaceX - fieldReach;
+                const endY = coilY + idx * 46;
+                ctx.beginPath();
+                ctx.moveTo(nFaceX, startY);
+                ctx.quadraticCurveTo((nFaceX + endX) / 2, startY + idx * 10, endX, endY);
+                ctx.stroke();
+
+                const arrowX = nFaceX - fieldReach * 0.42;
+                const arrowY = startY + (endY - startY) * 0.34;
+                drawArrowHead(arrowX, arrowY, Math.PI, 10.5, '#7c3aed');
+            });
+            ctx.restore();
+
+            // 開口連續圓形線圈與俐落直線導線
+            const coilPts = drawOpenCircularCoil(coilX, coilY, rx, ry);
+            const galvPts = drawGalvanometer(galvX, galvY, currentNeedleAngle);
+
+            ctx.save();
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 5;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            const midWireY = galvPts.leftTerm.y - 44;
+            // 左直線導線
+            ctx.beginPath();
+            ctx.moveTo(coilPts.leftEnd.x, coilPts.leftEnd.y);
+            ctx.lineTo(coilPts.leftEnd.x, midWireY);
+            ctx.lineTo(galvPts.leftTerm.x, midWireY);
+            ctx.lineTo(galvPts.leftTerm.x, galvPts.leftTerm.y);
+            ctx.stroke();
+
+            // 右直線導線
+            ctx.beginPath();
+            ctx.moveTo(coilPts.rightEnd.x, coilPts.rightEnd.y);
+            ctx.lineTo(coilPts.rightEnd.x, midWireY);
+            ctx.lineTo(galvPts.rightTerm.x, midWireY);
+            ctx.lineTo(galvPts.rightTerm.x, galvPts.rightTerm.y);
+            ctx.stroke();
+            ctx.restore();
+
+            // 動態感應電流箭頭與感應磁場小磁鐵（由工具列開關按鈕同步控制）
+            if (showVectors && hasInd) {
+                const dir = currentNeedleAngle > 0 ? 1 : -1;
+                drawEllipseFlowArrows(coilX, coilY, rx, ry, dir, '#ff1e42', Math.abs(currentNeedleAngle));
+                const s = 0.85 + Math.min(0.3, Math.abs(currentNeedleAngle) * 0.3);
+                const angleRad = currentNeedleAngle > 0 ? Math.PI : 0;
+                drawEquivalentMagnet(coilX, coilY, angleRad, s);
+            }
+
+            // 磁鐵棒
+            drawBarMagnet(magX, coilY);
+        }
+
+        /**
+         * ============================================================================
+         * 系列二：電流的變動（互感）
+         * ============================================================================
+         */
+        function renderSeries2(dt) {
+            const secX = 230;
+            const priX = 480;
+            const coilY = 220;
+            const rx = 38;
+            const ry = 88;
+            const galvX = 230;
+            const galvY = 490;
+
+            let primaryI = 1.0;
+            let targetInd = 0;
+            let isClosed = true;
+
+            if (interactionMode === 'auto') {
+                const phase = (animTime % CYCLE_DURATION) / CYCLE_DURATION;
+                if (currentCase === 0) {
+                    // 穩定通電：無變化
+                    isClosed = true;
+                    primaryI = 1.0;
+                    targetInd = 0;
+                } else if (currentCase === 1) {
+                    // 將穩定電流的開關打開之瞬間：向左原磁通量減少 -> B感向左 -> 與原電流同向（順時針，-1）
+                    if (phase < 0.25) {
+                        isClosed = true;
+                        primaryI = 1.0;
+                        targetInd = 0;
+                    } else if (phase < 0.65) {
+                        isClosed = false;
+                        const u = (phase - 0.25) / 0.40;
+                        primaryI = Math.exp(-u * 5.0);
+                        targetInd = -Math.sin(Math.PI * Math.min(1, u * 1.15)) * 0.95;
+                    } else {
+                        isClosed = false;
+                        primaryI = 0;
+                        targetInd = 0;
+                    }
+                } else {
+                    // 將斷路開關關上之瞬間：向左原磁通量增加 -> B感向右 -> 與原電流反向（逆時針，+1）
+                    if (phase < 0.25) {
+                        isClosed = false;
+                        primaryI = 0;
+                        targetInd = 0;
+                    } else if (phase < 0.65) {
+                        isClosed = true;
+                        const u = (phase - 0.25) / 0.40;
+                        primaryI = 1 - Math.exp(-u * 5.0);
+                        targetInd = Math.sin(Math.PI * Math.min(1, u * 1.15)) * 0.95;
+                    } else {
+                        isClosed = true;
+                        primaryI = 1.0;
+                        targetInd = 0;
+                    }
+                }
+                manual.switchClosed = isClosed;
+                manual.primaryCurrent = primaryI;
+            } else {
+                // 手動點擊開關 S 模式
+                isClosed = manual.switchClosed;
+                const targetP = isClosed ? 1.0 : 0.0;
+                const prevP = manual.primaryCurrent;
+                manual.primaryCurrent += (targetP - manual.primaryCurrent) * Math.min(1, dt * 4.5);
+                const dIdt = (manual.primaryCurrent - prevP) / Math.max(dt, 0.001);
+                if (Math.abs(dIdt) > 0.05) {
+                    manual.inducedPulse = Math.max(-1, Math.min(1, dIdt * 0.42));
+                } else {
+                    manual.inducedPulse *= Math.pow(0.08, dt);
+                }
+                targetInd = Math.max(-1, Math.min(1, manual.inducedPulse));
+                primaryI = manual.primaryCurrent;
+            }
+
+            currentFlux = 0.80 * primaryI; // 穩定通電 0.80 mWb，斷路 0.00 mWb
+            currentNeedleAngle += (targetInd - currentNeedleAngle) * Math.min(1, dt * 7);
+            const hasInd = Math.abs(currentNeedleAngle) > 0.035;
+
+            // 紫色原磁場磁力線（由主線圈向左穿過副線圈，隨主電流強弱顯示）
+            if (primaryI > 0.03) {
+                ctx.save();
+                ctx.strokeStyle = 'rgba(139, 92, 246, ' + (0.18 + 0.52 * primaryI).toFixed(2) + ')';
+                ctx.lineWidth = 2.4;
+                [-34, 0, 34].forEach(dy => {
+                    const y = coilY + dy;
+                    ctx.beginPath();
+                    ctx.moveTo(priX + 18, y);
+                    ctx.lineTo(secX - 58, y);
+                    ctx.stroke();
+                    drawArrowHead((priX + secX) / 2, y, Math.PI, 10.5, 'rgba(124, 58, 237, ' + (0.25 + 0.75 * primaryI).toFixed(2) + ')');
+                });
+                ctx.restore();
+            }
+
+            // 左側副線圈（開口連續圓形）與直線導線連至檢流計
+            const secPts = drawOpenCircularCoil(secX, coilY, rx, ry, '#334155', '#64748b');
+            const galvPts = drawGalvanometer(galvX, galvY, currentNeedleAngle);
+
+            ctx.save();
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 5;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            const secMidY = galvPts.leftTerm.y - 44;
+
+            ctx.beginPath();
+            ctx.moveTo(secPts.leftEnd.x, secPts.leftEnd.y);
+            ctx.lineTo(secPts.leftEnd.x, secMidY);
+            ctx.lineTo(galvPts.leftTerm.x, secMidY);
+            ctx.lineTo(galvPts.leftTerm.x, galvPts.leftTerm.y);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(secPts.rightEnd.x, secPts.rightEnd.y);
+            ctx.lineTo(secPts.rightEnd.x, secMidY);
+            ctx.lineTo(galvPts.rightTerm.x, secMidY);
+            ctx.lineTo(galvPts.rightTerm.x, galvPts.rightTerm.y);
+            ctx.stroke();
+            ctx.restore();
+
+            // 右側主線圈（開口連續圓形）與右側直線電池／開關／電阻迴路
+            const priPts = drawOpenCircularCoil(priX, coilY, rx, ry, '#1e3a8a', '#3b82f6');
+
+            // 外部直線電路座標
+            const railTopY = 355;
+            const railBotY = 475;
+            const rightRailX = 685;
+            const swX1 = 560;
+            const swX2 = 622;
+
+            ctx.save();
+            ctx.strokeStyle = '#1e3a8a';
+            ctx.lineWidth = 4.6;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            // 主線圈右端 -> 上橫線 -> 開關 S 左端
+            ctx.beginPath();
+            ctx.moveTo(priPts.rightEnd.x, priPts.rightEnd.y);
+            ctx.lineTo(priPts.rightEnd.x, railTopY);
+            ctx.lineTo(swX1, railTopY);
+            ctx.stroke();
+
+            // 開關 S 右端 -> 右橫線 -> 電池上方
+            ctx.beginPath();
+            ctx.moveTo(swX2, railTopY);
+            ctx.lineTo(rightRailX, railTopY);
+            ctx.lineTo(rightRailX, 404);
+            ctx.stroke();
+
+            // 電池符號（上負短粗、下正長細 -> 電流由下正流出經左導線向上進主線圈，形成 2D 順時針電流，原磁場向左）
+            ctx.lineWidth = 5.5;
+            ctx.beginPath();
+            ctx.moveTo(rightRailX - 13, 404);
+            ctx.lineTo(rightRailX + 13, 404);
+            ctx.stroke();
+
+            ctx.lineWidth = 3.2;
+            ctx.beginPath();
+            ctx.moveTo(rightRailX - 23, 418);
+            ctx.lineTo(rightRailX + 23, 418);
+            ctx.stroke();
+
+            // 電池符號標示 (+ / - / ε)
+            ctx.fillStyle = '#1e3a8a';
+            ctx.font = '800 14px Inter, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText('−', rightRailX + 22, 404);
+            ctx.fillText('+', rightRailX + 27, 424);
+            ctx.font = 'italic 600 19px "STIX Two Text", "Times New Roman", Georgia, serif';
+            ctx.fillText('ε', rightRailX + 34, 414);
+
+            // 電池下方 -> 下橫線 -> 電阻 -> 主線圈左端
+            ctx.lineWidth = 4.6;
+            ctx.beginPath();
+            ctx.moveTo(rightRailX, 418);
+            ctx.lineTo(rightRailX, railBotY);
+            ctx.lineTo(626, railBotY);
+            // 鋸齒電阻符號
+            ctx.lineTo(618, railBotY - 11);
+            ctx.lineTo(604, railBotY + 11);
+            ctx.lineTo(590, railBotY - 11);
+            ctx.lineTo(576, railBotY + 11);
+            ctx.lineTo(562, railBotY - 11);
+            ctx.lineTo(554, railBotY);
+            // 接回主線圈左端
+            ctx.lineTo(priPts.leftEnd.x, railBotY);
+            ctx.lineTo(priPts.leftEnd.x, priPts.leftEnd.y);
+            ctx.stroke();
+
+            // 開關 S 閘刀（可點擊切換）
+            ctx.strokeStyle = isClosed ? '#15803d' : '#dc2626';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(swX1, railTopY);
+            if (isClosed) {
+                ctx.lineTo(swX2, railTopY);
+            } else {
+                ctx.lineTo(swX2 - 8, railTopY - 34);
+            }
+            ctx.stroke();
+
+            // 開關接點圓鈕
+            [swX1, swX2].forEach(sx => {
+                ctx.fillStyle = '#ffffff';
+                ctx.strokeStyle = '#1e3a8a';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(sx, railTopY, 5.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            });
+
+            // 開關 S 字母
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '800 15px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('S', (swX1 + swX2) / 2, railTopY - 40);
+            ctx.restore();
+
+            // 主線圈藍色原電流箭頭（2D 順時針：dir = -1，高對比亮藍搭配白邊）
+            if (primaryI > 0.04) {
+                drawEllipseFlowArrows(priX, coilY, rx, ry, -1, '#0284c7', primaryI);
+            }
+
+            // 副線圈感應電流箭頭與感應磁場小磁鐵（由工具列開關按鈕同步控制）
+            if (showVectors && hasInd) {
+                const dir = currentNeedleAngle > 0 ? 1 : -1;
+                drawEllipseFlowArrows(secX, coilY, rx, ry, dir, '#ff1e42', Math.abs(currentNeedleAngle));
+                const s = 0.85 + Math.min(0.3, Math.abs(currentNeedleAngle) * 0.3);
+                const angleRad = currentNeedleAngle > 0 ? Math.PI : 0;
+                drawEquivalentMagnet(secX, coilY, angleRad, s);
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 系列三：面積的改變
+         * ============================================================================
+         */
+        function calcSeries3Overlap(offsetX) {
+            const fieldLeft = 445;
+            const fieldRight = 720;
+            const baseLeft = 415;
+            const coilW = 240;
+            const cLeft = baseLeft + offsetX;
+            const cRight = cLeft + coilW;
+            return Math.max(0, Math.min(cRight, fieldRight) - Math.max(cLeft, fieldLeft));
+        }
+
+        function renderSeries3(dt) {
+            const fieldLeft = 445;
+            const fieldRight = 720;
+            const topY = 55;
+            const bottomY = 475;
+            const coilW = 240;
+            const baseLeft = 415;
+            const coilY = 278;
+            const skewX = 46;
+            const skewY = 64;
+
+            let offsetX = manual.coil3X;
+            let vx = 0;
+
+            if (interactionMode === 'auto') {
+                const phase = (animTime % CYCLE_DURATION) / CYCLE_DURATION;
+                if (currentCase === 0) {
+                    offsetX = -10;
+                    vx = 0;
+                } else if (currentCase === 1) {
+                    // 向左移出磁場
+                    if (phase < 0.72) {
+                        const u = phase / 0.72;
+                        const smooth = 0.5 - 0.5 * Math.cos(Math.PI * u);
+                        offsetX = 65 - smooth * 195;
+                        vx = -Math.sin(Math.PI * u) * 0.92;
+                    } else {
+                        offsetX = -130;
+                        vx = 0;
+                    }
+                } else {
+                    // 向右移入磁場
+                    if (phase < 0.72) {
+                        const u = phase / 0.72;
+                        const smooth = 0.5 - 0.5 * Math.cos(Math.PI * u);
+                        offsetX = -130 + smooth * 195;
+                        vx = Math.sin(Math.PI * u) * 0.92;
+                    } else {
+                        offsetX = 65;
+                        vx = 0;
+                    }
+                }
+                manual.coil3X = offsetX;
+            } else {
+                vx = manual.coil3Vx;
+                manual.coil3Vx *= Math.pow(0.015, dt);
+                if (Math.abs(manual.coil3Vx) < 0.01) manual.coil3Vx = 0;
+            }
+
+            // 計算重疊面積與向下磁通量 Φ = 1.20 * (重疊寬度 / 線圈寬度) [mWb]
+            const overlapNow = calcSeries3Overlap(offsetX);
+            currentFlux = 1.20 * (overlapNow / coilW);
+
+            // 只有當線圈部分跨越磁場邊界時，水平移動才會改變磁通量
+            const cLeft = baseLeft + offsetX;
+            const cRight = cLeft + coilW;
+            const isChangingArea = (cLeft < fieldLeft && cRight > fieldLeft) || (cLeft < fieldRight && cRight > fieldRight);
+            const effectiveVx = isChangingArea ? vx : 0;
+
+            // 以向下磁通量變化率 dΦ/dt 推導冷次定律（原磁場向下）
+            const dPhiDt = effectiveVx; // 正比於 dΦ/dt
+            const targetDeflection = Math.max(-1, Math.min(1, -dPhiDt));
+            currentNeedleAngle += (targetDeflection - currentNeedleAngle) * Math.min(1, dt * 7);
+            const hasInd = Math.abs(currentNeedleAngle) > 0.035;
+
+            // 繪製上下磁極與均勻向下原磁場
+            drawUniformVerticalField(fieldLeft, fieldRight, topY, bottomY);
+
+            // 矩形線圈四個頂點（3D 透視平行四邊形：FL=前左, FR=前右, BR=後右, BL=後左）
+            const pFL = { x: cLeft, y: coilY + skewY / 2 };
+            const pFR = { x: cLeft + coilW, y: coilY + skewY / 2 };
+            const pBR = { x: cLeft + coilW + skewX, y: coilY - skewY / 2 };
+            const pBL = { x: cLeft + skewX, y: coilY - skewY / 2 };
+
+            // 左側邊留出開口接軟導線連至檢流計
+            const gapT1 = 0.36;
+            const gapT2 = 0.64;
+            const leadTop = {
+                x: pBL.x + (pFL.x - pBL.x) * gapT1,
+                y: pBL.y + (pFL.y - pBL.y) * gapT1
+            };
+            const leadBot = {
+                x: pBL.x + (pFL.x - pBL.x) * gapT2,
+                y: pBL.y + (pFL.y - pBL.y) * gapT2
+            };
+
+            const galvPts = drawGalvanometer(145, 495, currentNeedleAngle);
+            drawFlexibleLead(leadTop, galvPts.leftTerm, '#16a34a', 4.5);
+            drawFlexibleLead(leadBot, galvPts.rightTerm, '#16a34a', 4.5);
+
+            // 繪製線圈半透明平面與開口連續邊框
+            ctx.save();
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.13)';
+            ctx.beginPath();
+            ctx.moveTo(pFL.x, pFL.y);
+            ctx.lineTo(pFR.x, pFR.y);
+            ctx.lineTo(pBR.x, pBR.y);
+            ctx.lineTo(pBL.x, pBL.y);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = '#16a34a';
+            ctx.lineWidth = 5.2;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(leadTop.x, leadTop.y);
+            ctx.lineTo(pBL.x, pBL.y);
+            ctx.lineTo(pBR.x, pBR.y);
+            ctx.lineTo(pFR.x, pFR.y);
+            ctx.lineTo(pFL.x, pFL.y);
+            ctx.lineTo(leadBot.x, leadBot.y);
+            ctx.stroke();
+            ctx.restore();
+
+            // 依感應磁場 B感 方向決定感應電流流向與等效小磁鐵極性（由工具列開關按鈕同步控制）
+            if (showVectors && hasInd) {
+                const inducedBDown = currentNeedleAngle > 0;
+                drawSegmentFlowArrows([pFL, pFR, pBR, pBL], inducedBDown, '#ff1e42', Math.abs(currentNeedleAngle));
+
+                const vecX = Math.max(fieldLeft + 35, Math.min(fieldRight - 35, (pFL.x + pBR.x) / 2));
+                const s = 0.85 + Math.min(0.3, Math.abs(currentNeedleAngle) * 0.3);
+                const angleRad = inducedBDown ? -Math.PI / 2 : Math.PI / 2;
+                drawEquivalentMagnet(vecX, coilY, angleRad, s);
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 系列四：線圈轉動
+         * ============================================================================
+         */
+        function renderSeries4(dt) {
+            const fieldLeft = 430;
+            const fieldRight = 720;
+            const topY = 55;
+            const bottomY = 475;
+            const centerX = (fieldLeft + fieldRight) / 2;
+            const baseY = 295;
+
+            let yOffset = manual.coil4Y;
+            let tiltAngle = manual.coil4Tilt; // 弧度 [0, 1.32] (~75°)
+            let spinAngle = manual.coil4Spin;
+            let targetDeflection = 0;
+
+            if (interactionMode === 'auto') {
+                const phase = (animTime % CYCLE_DURATION) / CYCLE_DURATION;
+                if (currentCase === 0) {
+                    // 狀況 1：垂直向上平移（磁通量不變，無感應電流）
+                    const u = Math.sin(phase * Math.PI * 2);
+                    yOffset = -u * 75;
+                    tiltAngle = 0;
+                    spinAngle = 0;
+                    targetDeflection = 0;
+                } else if (currentCase === 1) {
+                    // 狀況 2：以左端為軸，逆時針向上翻轉
+                    yOffset = 0;
+                    spinAngle = 0;
+                    if (phase < 0.72) {
+                        const u = phase / 0.72;
+                        const smooth = 0.5 - 0.5 * Math.cos(Math.PI * u);
+                        const maxTilt = 1.28; // ~73°
+                        tiltAngle = smooth * maxTilt;
+                        const dThetaDt = Math.sin(Math.PI * u);
+                        targetDeflection = Math.min(1, Math.sin(tiltAngle + 0.18) * dThetaDt * 1.05);
+                    } else {
+                        tiltAngle = 1.28;
+                        targetDeflection = 0;
+                    }
+                } else {
+                    // 狀況 3：繞中央鉛直軸水平旋轉（磁通量不變，無感應電流）
+                    yOffset = 0;
+                    tiltAngle = 0;
+                    spinAngle = phase * Math.PI * 2;
+                    targetDeflection = 0;
+                }
+                manual.coil4Y = yOffset;
+                manual.coil4Tilt = tiltAngle;
+                manual.coil4Spin = spinAngle;
+            } else {
+                // 手動模式
+                if (currentCase === 1) {
+                    const tiltV = manual.coil4TiltV;
+                    manual.coil4TiltV *= Math.pow(0.015, dt);
+                    if (Math.abs(manual.coil4TiltV) < 0.01) manual.coil4TiltV = 0;
+                    targetDeflection = Math.max(-1, Math.min(1, tiltV * (0.35 + Math.sin(tiltAngle))));
+                } else {
+                    targetDeflection = 0;
+                }
+            }
+
+            // 均勻磁場中最大磁通量 1.00 mWb；僅狀況 2 隨 cosθ 變化
+            currentFlux = currentCase === 1 ? 1.00 * Math.cos(tiltAngle) : 1.00;
+            currentNeedleAngle += (targetDeflection - currentNeedleAngle) * Math.min(1, dt * 7);
+            const hasInd = Math.abs(currentNeedleAngle) > 0.035;
+
+            // 繪製上下磁極與均勻向下原磁場
+            drawUniformVerticalField(fieldLeft, fieldRight, topY, bottomY);
+
+            const galvPts = drawGalvanometer(145, 495, currentNeedleAngle);
+
+            if (currentCase === 2) {
+                // ===== 狀況 3：繞中央鉛直軸剛性水平旋轉 =====
+                const cy = baseY;
+                const halfW = 86;
+                const halfD = 46;
+                const isoYScale = 0.44; // 正確俯視透視壓縮比，避免斜切扭曲
+
+                // 淡淡的水平旋轉軌道橢圓
+                const orbitR = Math.hypot(halfW, halfD);
+                ctx.save();
+                ctx.strokeStyle = 'rgba(16, 185, 129, 0.25)';
+                ctx.lineWidth = 1.6;
+                ctx.setLineDash([5, 5]);
+                ctx.beginPath();
+                ctx.ellipse(centerX, cy, orbitR, orbitR * isoYScale, 0, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+
+                // 中央鉛直轉軸虛線
+                ctx.save();
+                ctx.strokeStyle = '#334155';
+                ctx.lineWidth = 2.4;
+                ctx.setLineDash([6, 5]);
+                ctx.beginPath();
+                ctx.moveTo(centerX, cy - 110);
+                ctx.lineTo(centerX, cy + 105);
+                ctx.stroke();
+                ctx.restore();
+
+                // 下方集電環與平滑導線（不與上方旋轉線圈重疊）
+                const ringY = cy + 62;
+                drawFlexibleLead({ x: centerX - 8, y: ringY - 6 }, galvPts.leftTerm, '#16a34a', 4.3);
+                drawFlexibleLead({ x: centerX - 8, y: ringY + 6 }, galvPts.rightTerm, '#16a34a', 4.3);
+
+                // 集電環立柱與圓筒
+                ctx.save();
+                ctx.strokeStyle = '#475569';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(centerX, cy);
+                ctx.lineTo(centerX, ringY);
+                ctx.stroke();
+
+                drawRoundedRectPath(ctx, centerX - 11, ringY - 14, 22, 28, 6);
+                ctx.fillStyle = '#334155';
+                ctx.fill();
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(centerX - 7, ringY - 5);
+                ctx.lineTo(centerX + 7, ringY - 5);
+                ctx.moveTo(centerX - 7, ringY + 5);
+                ctx.lineTo(centerX + 7, ringY + 5);
+                ctx.stroke();
+                ctx.restore();
+
+                // 計算剛性矩形在水平面上旋轉 spinAngle 後的四個頂點
+                const cornersLocal = [
+                    { x: -halfW, z: halfD },
+                    { x: halfW, z: halfD },
+                    { x: halfW, z: -halfD },
+                    { x: -halfW, z: -halfD }
+                ];
+                const cosS = Math.cos(spinAngle);
+                const sinS = Math.sin(spinAngle);
+                const pts = cornersLocal.map(p => {
+                    const rx3 = p.x * cosS - p.z * sinS;
+                    const rz3 = p.x * sinS + p.z * cosS;
+                    return {
+                        x: centerX + rx3,
+                        y: cy + rz3 * isoYScale
+                    };
+                });
+
+                // 繪製旋轉中的剛性矩形線圈
+                ctx.save();
+                ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
+                ctx.beginPath();
+                ctx.moveTo(pts[0].x, pts[0].y);
+                ctx.lineTo(pts[1].x, pts[1].y);
+                ctx.lineTo(pts[2].x, pts[2].y);
+                ctx.lineTo(pts[3].x, pts[3].y);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.strokeStyle = '#16a34a';
+                ctx.lineWidth = 5;
+                ctx.lineJoin = 'round';
+                ctx.stroke();
+
+                // 水平旋轉方向弧線箭頭
+                ctx.strokeStyle = '#059669';
+                ctx.lineWidth = 2.4;
+                ctx.beginPath();
+                ctx.ellipse(centerX, cy - 72, 34, 12, 0, 0.25, Math.PI * 1.45);
+                ctx.stroke();
+                drawArrowHead(centerX + Math.cos(Math.PI * 1.45) * 34, cy - 72 + Math.sin(Math.PI * 1.45) * 12, -0.35, 9.5, '#059669');
+                ctx.restore();
+            } else {
+                // ===== 狀況 1（上下平移）與狀況 2（以左端為軸逆時針翻轉） =====
+                const coilW = 185;
+                const skewX = 40;
+                const skewY = 56;
+                const pivotX = centerX - coilW / 2 - skewX / 2;
+                const pivotY = baseY + (currentCase === 0 ? yOffset : 36);
+
+                const cosT = Math.cos(tiltAngle);
+                const sinT = Math.sin(tiltAngle);
+                const dxW = coilW * cosT;
+                const dyW = -coilW * sinT; // 向上逆時針翻轉
+
+                const pFL = { x: pivotX, y: pivotY + skewY / 2 };
+                const pBL = { x: pivotX + skewX, y: pivotY - skewY / 2 };
+                const pFR = { x: pFL.x + dxW, y: pFL.y + dyW };
+                const pBR = { x: pBL.x + dxW, y: pBL.y + dyW };
+
+                // 狀況 2：繪製垂直於磁場的有效水平投影面 (A⊥ = A cosθ) 與夾角 θ
+                if (currentCase === 1 && tiltAngle > 0.04) {
+                    const projFR = { x: pFL.x + dxW, y: pFL.y };
+                    const projBR = { x: pBL.x + dxW, y: pBL.y };
+
+                    ctx.save();
+                    // 藍色半透明水平投影面
+                    ctx.fillStyle = 'rgba(14, 165, 233, 0.18)';
+                    ctx.strokeStyle = '#0284c7';
+                    ctx.lineWidth = 2.2;
+                    ctx.setLineDash([6, 4]);
+                    ctx.beginPath();
+                    ctx.moveTo(pFL.x, pFL.y);
+                    ctx.lineTo(projFR.x, projFR.y);
+                    ctx.lineTo(projBR.x, projBR.y);
+                    ctx.lineTo(pBL.x, pBL.y);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // 強調有效投影邊長 (L cosθ) 的實線底邊
+                    ctx.setLineDash([]);
+                    ctx.strokeStyle = '#0369a1';
+                    ctx.lineWidth = 3.8;
+                    ctx.beginPath();
+                    ctx.moveTo(pFL.x, pFL.y);
+                    ctx.lineTo(projFR.x, projFR.y);
+                    ctx.stroke();
+
+                    // 垂直投影虛線（由翻轉後的右端垂直落至水平面）
+                    ctx.strokeStyle = '#0284c7';
+                    ctx.lineWidth = 1.8;
+                    ctx.setLineDash([4, 4]);
+                    ctx.beginPath();
+                    ctx.moveTo(pFR.x, pFR.y);
+                    ctx.lineTo(projFR.x, projFR.y);
+                    ctx.moveTo(pBR.x, pBR.y);
+                    ctx.lineTo(projBR.x, projBR.y);
+                    ctx.stroke();
+
+                    // 直角符號 ∟
+                    ctx.setLineDash([]);
+                    const sq = 10;
+                    if (dxW > 18 && Math.abs(dyW) > 18) {
+                        ctx.beginPath();
+                        ctx.moveTo(projFR.x - sq, projFR.y);
+                        ctx.lineTo(projFR.x - sq, projFR.y - sq);
+                        ctx.lineTo(projFR.x, projFR.y - sq);
+                        ctx.stroke();
+                    }
+
+                    // 夾角 θ 弧線與符號
+                    const arcR = 38;
+                    ctx.strokeStyle = '#0369a1';
+                    ctx.lineWidth = 2.2;
+                    ctx.beginPath();
+                    ctx.arc(pFL.x, pFL.y, arcR, -tiltAngle, 0);
+                    ctx.stroke();
+
+                    if (tiltAngle > 0.15) {
+                        const midA = -tiltAngle / 2;
+                        ctx.fillStyle = '#0369a1';
+                        ctx.font = 'italic 600 19px "STIX Two Text", "Times New Roman", Georgia, serif';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText('θ', pFL.x + Math.cos(midA) * (arcR + 14), pFL.y + Math.sin(midA) * (arcR + 14));
+                    }
+                    ctx.restore();
+                }
+
+                // 左側轉軸邊開口接平滑軟導線至檢流計
+                const leadTop = {
+                    x: pBL.x + (pFL.x - pBL.x) * 0.35,
+                    y: pBL.y + (pFL.y - pBL.y) * 0.35
+                };
+                const leadBot = {
+                    x: pBL.x + (pFL.x - pBL.x) * 0.65,
+                    y: pBL.y + (pFL.y - pBL.y) * 0.65
+                };
+                drawFlexibleLead(leadTop, galvPts.leftTerm, '#16a34a', 4.4);
+                drawFlexibleLead(leadBot, galvPts.rightTerm, '#16a34a', 4.4);
+
+                // 繪製綠色線圈平面與開口連續邊框
+                ctx.save();
+                ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
+                ctx.beginPath();
+                ctx.moveTo(pFL.x, pFL.y);
+                ctx.lineTo(pFR.x, pFR.y);
+                ctx.lineTo(pBR.x, pBR.y);
+                ctx.lineTo(pBL.x, pBL.y);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.strokeStyle = '#16a34a';
+                ctx.lineWidth = 5.2;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+                ctx.moveTo(leadTop.x, leadTop.y);
+                ctx.lineTo(pBL.x, pBL.y);
+                ctx.lineTo(pBR.x, pBR.y);
+                ctx.lineTo(pFR.x, pFR.y);
+                ctx.lineTo(pFL.x, pFL.y);
+                ctx.lineTo(leadBot.x, leadBot.y);
+                ctx.stroke();
+
+                // 狀況 2 左側轉軸圓點標記
+                if (currentCase === 1) {
+                    ctx.fillStyle = '#0f172a';
+                    ctx.beginPath();
+                    ctx.arc(pFL.x, pFL.y, 4.5, 0, Math.PI * 2);
+                    ctx.arc(pBL.x, pBL.y, 4.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+
+                // 依感應磁場 B感 方向決定感應電流流向與等效小磁鐵極性（由工具列開關按鈕同步控制）
+                if (showVectors && hasInd) {
+                    const inducedBDown = currentNeedleAngle > 0;
+                    drawSegmentFlowArrows([pFL, pFR, pBR, pBL], inducedBDown, '#ff1e42', Math.abs(currentNeedleAngle));
+
+                    const vecX = (pFL.x + pBR.x) / 2;
+                    const vecY = (pFL.y + pBR.y) / 2;
+                    const s = 0.85 + Math.min(0.3, Math.abs(currentNeedleAngle) * 0.3);
+                    const angleRad = inducedBDown ? -Math.PI / 2 : Math.PI / 2;
+                    drawEquivalentMagnet(vecX, vecY, angleRad, s);
+                }
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 系列五：冷次定律與能量守恆（均勻入紙面磁場 ⊗ B）
+         * ============================================================================
+         */
+        function renderSeries5(dt) {
+            const railLeft = 185;
+            const railRight = 640;
+            const railTop = 165;
+            const railBot = 405;
+            const resMidY = (railTop + railBot) / 2;
+
+            // 狀況 1：遵守冷次定律（減速停下）
+            // 狀況 2：違反冷次定律（加速暴衝）
+            const isConserved = (currentCase === 0);
+
+            if (interactionMode === 'auto') {
+                const phase = (animTime % 5.4) / 5.4;
+                if (isConserved) {
+                    // 指數減速：初速快、迅速受向左磁力煞停至靜止
+                    const u = Math.min(1, phase / 0.78);
+                    const dist = 295 * (1 - Math.exp(-u * 4.8));
+                    manual.rod5X = 250 + dist;
+                    manual.rod5V = Math.exp(-u * 4.8) * 1.15;
+                } else {
+                    // 違反冷次定律：從緩慢起步後劇烈指數加速暴衝
+                    const u = Math.min(1, phase / 0.78);
+                    const k = 4.6;
+                    const expNorm = (Math.exp(u * k) - 1) / (Math.exp(k) - 1);
+                    const dist = 345 * expNorm;
+                    manual.rod5X = 250 + dist;
+                    manual.rod5V = 0.08 + 1.45 * expNorm;
+                }
+            } else {
+                // 手動模式也可左右拖曳觀察
+                manual.rod5V *= Math.pow(0.08, dt);
+                if (Math.abs(manual.rod5V) < 0.01) manual.rod5V = 0;
+            }
+
+            const rodX = Math.max(railLeft + 55, Math.min(railRight - 25, manual.rod5X));
+            const speedNorm = Math.max(0, Math.min(1.6, manual.rod5V));
+
+            // 計算磁通量 Φ = B * A（隨金屬棒向右滑動面積增加）
+            const areaNorm = (rodX - railLeft) / (railRight - railLeft);
+            currentFlux = 1.20 * areaNorm;
+
+            // 檢流計偏轉與電流強度（遵守冷次定律：逆時針 +；違反冷次定律：順時針 -）
+            const targetDeflection = isConserved ? Math.min(1, speedNorm) : -Math.min(1, speedNorm);
+            currentNeedleAngle += (targetDeflection - currentNeedleAngle) * Math.min(1, dt * 8);
+            const hasInd = Math.abs(currentNeedleAngle) > 0.035;
+
+            // 1. 繪製均勻射入紙面的磁場 ⊗ B
+            ctx.save();
+            ctx.strokeStyle = 'rgba(139, 92, 246, 0.55)';
+            ctx.lineWidth = 2;
+            const cols = 8;
+            const rows = 5;
+            for (let r = 0; r < rows; r++) {
+                const y = 115 + r * 84;
+                for (let c = 0; c < cols; c++) {
+                    const x = 135 + c * 78;
+                    const s = 6.5;
+                    ctx.beginPath();
+                    ctx.moveTo(x - s, y - s);
+                    ctx.lineTo(x + s, y + s);
+                    ctx.moveTo(x + s, y - s);
+                    ctx.lineTo(x - s, y + s);
+                    ctx.stroke();
+                }
+            }
+            // 磁場符號 B
+            ctx.fillStyle = '#5b21b6';
+            ctx.font = 'italic 700 25px "STIX Two Text", "Times New Roman", Georgia, serif';
+            ctx.fillText('B', railRight + 24, railTop + 26);
+            ctx.restore();
+
+            // 2. 繪製右側寬度 ℓ 雙箭頭標示
+            ctx.save();
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(railRight - 8, railTop + 8);
+            ctx.lineTo(railRight - 8, railBot - 8);
+            ctx.stroke();
+            drawArrowHead(railRight - 8, railTop + 8, -Math.PI / 2, 11, '#334155');
+            drawArrowHead(railRight - 8, railBot - 8, Math.PI / 2, 11, '#334155');
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'italic 700 26px "STIX Two Text", "Times New Roman", Georgia, serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('ℓ', railRight + 8, resMidY);
+            ctx.restore();
+
+            // 3. 繪製 U 形金屬軌道
+            ctx.save();
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 4;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(railRight, railTop);
+            ctx.lineTo(railLeft, railTop);
+            ctx.lineTo(railLeft, railBot);
+            ctx.lineTo(railRight, railBot);
+            ctx.stroke();
+            ctx.restore();
+
+            // 4. 繪製左側電阻 R（維持乾淨黑色線條）
+            ctx.save();
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(railLeft - 12, resMidY - 36, 24, 72);
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 3.4;
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(railLeft, resMidY - 36);
+            ctx.lineTo(railLeft - 10, resMidY - 26);
+            ctx.lineTo(railLeft + 10, resMidY - 14);
+            ctx.lineTo(railLeft - 10, resMidY - 2);
+            ctx.lineTo(railLeft + 10, resMidY + 10);
+            ctx.lineTo(railLeft - 10, resMidY + 22);
+            ctx.lineTo(railLeft, resMidY + 36);
+            ctx.stroke();
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'italic 700 24px "STIX Two Text", "Times New Roman", Georgia, serif';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('R', railLeft - 20, resMidY);
+            ctx.restore();
+
+            // 5. 繪製可滑動金屬棒
+            ctx.save();
+            const rodW = 16;
+            const rodGrad = ctx.createLinearGradient(rodX - rodW / 2, 0, rodX + rodW / 2, 0);
+            rodGrad.addColorStop(0, '#cbd5e1');
+            rodGrad.addColorStop(0.5, '#94a3b8');
+            rodGrad.addColorStop(1, '#64748b');
+            drawRoundedRectPath(ctx, rodX - rodW / 2, railTop - 16, rodW, railBot - railTop + 32, 8);
+            ctx.fillStyle = rodGrad;
+            ctx.fill();
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 2.4;
+            ctx.stroke();
+            ctx.restore();
+
+            // 6. 速度向量 v（藍色，向右）
+            if (speedNorm > 0.04) {
+                const vLen = 22 + speedNorm * 78;
+                drawVectorArrow(rodX + 10, resMidY - 26, rodX + 10 + vLen, resMidY - 26, '#0284c7', 4);
+                ctx.save();
+                ctx.fillStyle = '#0369a1';
+                ctx.font = 'italic 700 23px "STIX Two Text", "Times New Roman", Georgia, serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('v', rodX + 10 + vLen * 0.55, resMidY - 40);
+                ctx.restore();
+            }
+
+            // 7. 磁力向量 F = IℓB（綠色；遵守冷次定律向左阻擋，違反冷次定律向右加速）
+            if (speedNorm > 0.04) {
+                const fLen = 22 + speedNorm * 78;
+                const fDir = isConserved ? -1 : 1;
+                const fStartX = rodX + fDir * 10;
+                const fEndX = fStartX + fDir * fLen;
+                drawVectorArrow(fStartX, resMidY + 34, fEndX, resMidY + 34, '#16a34a', 4);
+
+                ctx.save();
+                ctx.fillStyle = '#15803d';
+                ctx.font = 'italic 700 21px "STIX Two Text", "Times New Roman", Georgia, serif';
+                ctx.textAlign = fDir < 0 ? 'right' : 'left';
+                ctx.fillText('F = IℓB', fStartX + fDir * 16, resMidY + 62);
+                ctx.restore();
+            }
+
+            // 8. 感應電流箭頭 I 與迴路流動箭頭（由「顯示感應電流與磁場」按鈕控制）
+            if (showVectors && hasInd) {
+                // 金屬棒上電流方向：遵守冷次定律向上 (-1)，違反冷次定律向下 (+1)
+                const rodDir = isConserved ? -1 : 1;
+                drawVectorArrow(rodX, resMidY - rodDir * 52, rodX, resMidY + rodDir * 52, '#ff1e42', 4.5);
+
+                ctx.save();
+                ctx.fillStyle = '#dc2626';
+                ctx.font = 'italic 700 23px "STIX Two Text", "Times New Roman", Georgia, serif';
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('I', rodX - 16, resMidY - 8);
+                ctx.restore();
+
+                // 閉合迴路其餘三邊的流動電流箭頭（逆時針或順時針）
+                const loopPts = isConserved
+                    ? [
+                        { x: rodX, y: railTop },
+                        { x: railLeft, y: railTop },
+                        { x: railLeft, y: railBot },
+                        { x: rodX, y: railBot }
+                    ]
+                    : [
+                        { x: rodX, y: railBot },
+                        { x: railLeft, y: railBot },
+                        { x: railLeft, y: railTop },
+                        { x: rodX, y: railTop }
+                    ];
+
+                ctx.save();
+                ctx.globalAlpha = Math.min(1, 0.45 + Math.abs(currentNeedleAngle) * 0.65);
+                for (let i = 0; i < 3; i++) {
+                    const p1 = loopPts[i];
+                    const p2 = loopPts[i + 1];
+                    const dx = p2.x - p1.x;
+                    const dy = p2.y - p1.y;
+                    const len = Math.hypot(dx, dy);
+                    if (len < 24) continue;
+                    const angle = Math.atan2(dy, dx);
+                    const t = (0.5 + flowPhase) % 1;
+                    drawArrowHead(p1.x + dx * t, p1.y + dy * t, angle, 15.5, '#ff1e42');
+                }
+                ctx.restore();
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 滑鼠與觸控互動事件處理
+         * ============================================================================
+         */
+        function getCanvasPoint(e) {
+            const rect = canvas.getBoundingClientRect();
+            const touch = e.touches && e.touches[0];
+            const clientX = touch ? touch.clientX : e.clientX;
+            const clientY = touch ? touch.clientY : e.clientY;
+            return {
+                x: (clientX - rect.left) * (LOGICAL_W / rect.width),
+                y: (clientY - rect.top) * (LOGICAL_H / rect.height)
+            };
+        }
+
+        function handlePointerDown(e) {
+            const pt = getCanvasPoint(e);
+
+            // 系列二：點擊開關 S 直接切換通斷（同時切回手動模式）
+            if (currentSeries === 1) {
+                const distSw = Math.hypot(pt.x - 591, pt.y - 345);
+                if (distSw < 55) {
+                    if (interactionMode !== 'manual') {
+                        interactionMode = 'manual';
+                        updateModeUI();
+                        updateHintText();
+                    }
+                    manual.switchClosed = !manual.switchClosed;
+                    return;
+                }
+            }
+
+            // 任何系列只要直接拖曳元件，自動切為手動操作
+            if (currentSeries === 0) {
+                if (Math.abs(pt.x - manual.magnetX) < 110 && Math.abs(pt.y - 250) < 60) {
+                    drag.active = true;
+                    drag.target = 'magnet';
+                    drag.startX = pt.x;
+                    drag.origVal = manual.magnetX;
+                }
+            } else if (currentSeries === 2) {
+                const cLeft = 415 + manual.coil3X;
+                if (pt.x > cLeft - 30 && pt.x < cLeft + 300 && Math.abs(pt.y - 278) < 85) {
+                    drag.active = true;
+                    drag.target = 'coil3';
+                    drag.startX = pt.x;
+                    drag.origVal = manual.coil3X;
+                }
+            } else if (currentSeries === 3) {
+                if (pt.x > 380 && pt.x < 760 && pt.y > 90 && pt.y < 460) {
+                    drag.active = true;
+                    drag.startX = pt.x;
+                    drag.startY = pt.y;
+                    if (currentCase === 0) {
+                        drag.target = 'coil4_y';
+                        drag.origVal = manual.coil4Y;
+                    } else if (currentCase === 1) {
+                        drag.target = 'coil4_tilt';
+                        drag.origVal = manual.coil4Tilt;
+                    } else {
+                        drag.target = 'coil4_spin';
+                        drag.origVal = manual.coil4Spin;
+                    }
+                }
+            } else if (currentSeries === 4) {
+                if (Math.abs(pt.x - manual.rod5X) < 48 && pt.y > 140 && pt.y < 430) {
+                    drag.active = true;
+                    drag.target = 'rod5';
+                    drag.startX = pt.x;
+                    drag.origVal = manual.rod5X;
+                }
+            }
+
+            if (drag.active && interactionMode !== 'manual') {
+                interactionMode = 'manual';
+                updateModeUI();
+                updateHintText();
+            }
+        }
+
+        function handlePointerMove(e) {
+            if (!drag.active) return;
+            if (e.cancelable) e.preventDefault();
+            const pt = getCanvasPoint(e);
+
+            if (drag.target === 'magnet') {
+                const nextX = Math.max(335, Math.min(620, drag.origVal + (pt.x - drag.startX)));
+                const dx = nextX - manual.magnetX;
+                manual.magnetX = nextX;
+                manual.magnetVx = Math.max(-1.4, Math.min(1.4, dx * 0.14));
+            } else if (drag.target === 'coil3') {
+                const nextX = Math.max(-160, Math.min(110, drag.origVal + (pt.x - drag.startX)));
+                const dx = nextX - manual.coil3X;
+                manual.coil3X = nextX;
+                manual.coil3Vx = Math.max(-1.4, Math.min(1.4, dx * 0.14));
+            } else if (drag.target === 'coil4_y') {
+                manual.coil4Y = Math.max(-95, Math.min(85, drag.origVal + (pt.y - drag.startY)));
+            } else if (drag.target === 'coil4_tilt') {
+                const nextTilt = Math.max(0, Math.min(1.32, drag.origVal - (pt.y - drag.startY) * 0.008));
+                const dT = nextTilt - manual.coil4Tilt;
+                manual.coil4Tilt = nextTilt;
+                manual.coil4TiltV = Math.max(-1.5, Math.min(1.5, dT * 18));
+            } else if (drag.target === 'coil4_spin') {
+                manual.coil4Spin = drag.origVal + (pt.x - drag.startX) * 0.015;
+            } else if (drag.target === 'rod5') {
+                const nextX = Math.max(240, Math.min(615, drag.origVal + (pt.x - drag.startX)));
+                const dx = nextX - manual.rod5X;
+                manual.rod5X = nextX;
+                manual.rod5V = Math.max(0, Math.min(1.2, Math.abs(dx) * 0.12));
+            }
+        }
+
+        function handlePointerUp() {
+            drag.active = false;
+            drag.target = null;
+        }
+
+        /**
+         * ============================================================================
+         * 畫布響應式調整與主動畫迴圈
+         * ============================================================================
+         */
+        function resizeCanvas() {
+            const container = document.getElementById('canvas-container');
+            if (!container || !canvas || !ctx) return;
+            const rect = container.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            const w = Math.max(320, rect.width);
+            const h = Math.max(240, rect.height);
+            canvas.width = Math.round(w * dpr);
+            canvas.height = Math.round(h * dpr);
+            ctx.setTransform((w * dpr) / LOGICAL_W, 0, 0, (h * dpr) / LOGICAL_H, 0, 0);
+        }
+
+        function animate(timestamp) {
+            if (!lastTimestamp) lastTimestamp = timestamp;
+            const dt = Math.min(0.05, Math.max(0.001, (timestamp - lastTimestamp) / 1000));
+            lastTimestamp = timestamp;
+
+            animTime += dt;
+            flowPhase = (flowPhase + dt * 0.42) % 1;
+
+            drawGridBackground();
+
+            if (currentSeries === 0) renderSeries1(dt);
+            else if (currentSeries === 1) renderSeries2(dt);
+            else if (currentSeries === 2) renderSeries3(dt);
+            else if (currentSeries === 3) renderSeries4(dt);
+            else if (currentSeries === 4) renderSeries5(dt);
+
+            updateLargeGalvanometer(currentNeedleAngle);
+            if (showFlux) {
+                updateFluxDisplay(currentFlux);
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        window.onload = function () {
+            try {
+                canvas = document.getElementById('physicsCanvas');
+                ctx = canvas.getContext('2d');
+
+                resizeCanvas();
+                window.addEventListener('resize', resizeCanvas);
+                if (typeof ResizeObserver !== 'undefined') {
+                    const ro = new ResizeObserver(resizeCanvas);
+                    ro.observe(document.getElementById('canvas-container'));
+                }
+
+                canvas.addEventListener('mousedown', handlePointerDown);
+                window.addEventListener('mousemove', handlePointerMove);
+                window.addEventListener('mouseup', handlePointerUp);
+
+                canvas.addEventListener('touchstart', handlePointerDown, { passive: false });
+                window.addEventListener('touchmove', handlePointerMove, { passive: false });
+                window.addEventListener('touchend', handlePointerUp);
+
+                selectSeries(0);
+                requestAnimationFrame(animate);
+            } catch (err) {
+                console.error('模擬初始化錯誤:', err);
+            }
+        };
+    </script>
+</body>
+</html>
